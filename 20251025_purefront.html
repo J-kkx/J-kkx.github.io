@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>退休规划模拟器</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --accent-color: #e74c3c;
+            --light-color: #ecf0f1;
+            --dark-color: #34495e;
+            --success-color: #2ecc71;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: var(--primary-color);
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+        
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .input-section, .results-section {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+        
+        .section-title {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--light-color);
+            color: var(--primary-color);
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 1rem;
+            transition: border 0.3s;
+        }
+        
+        input:focus, select:focus {
+            border-color: var(--secondary-color);
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
+        }
+        
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .checkbox-group input {
+            width: auto;
+        }
+        
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            background-color: var(--secondary-color);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        
+        .btn:hover {
+            background-color: #2980b9;
+        }
+        
+        .results-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        
+        .result-card {
+            background: var(--light-color);
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .result-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin: 10px 0;
+        }
+        
+        .success {
+            color: var(--success-color);
+        }
+        
+        .warning {
+            color: var(--accent-color);
+        }
+        
+        .chart-container {
+            height: 300px;
+            margin-top: 20px;
+        }
+        
+        .simulation-controls {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+        }
+        
+        .simulation-btn {
+            padding: 10px 20px;
+            background-color: var(--dark-color);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        
+        .simulation-btn:hover {
+            background-color: var(--primary-color);
+        }
+        
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+        
+        .tab.active {
+            border-bottom: 3px solid var(--secondary-color);
+            color: var(--secondary-color);
+            font-weight: 600;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .explanation {
+            margin-top: 30px;
+            padding: 20px;
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+        
+        .explanation h3 {
+            margin-bottom: 15px;
+            color: var(--primary-color);
+        }
+        
+        .explanation p {
+            margin-bottom: 15px;
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            padding: 20px;
+            color: var(--dark-color);
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>退休规划模拟器</h1>
+            <p class="subtitle">基于蒙特卡洛模拟的智能退休规划工具</p>
+        </header>
+        
+        <div class="main-content">
+            <section class="input-section">
+                <h2 class="section-title">输入您的信息</h2>
+                
+                <div class="form-group">
+                    <label for="currentAge">当前年龄</label>
+                    <input type="number" id="currentAge" min="18" max="80" value="35">
+                </div>
+                
+                <div class="form-group">
+                    <label for="retirementAge">计划退休年龄</label>
+                    <input type="number" id="retirementAge" min="40" max="100" value="65">
+                </div>
+                
+                <div class="form-group">
+                    <label for="currentSavings">当前储蓄 (元)</label>
+                    <input type="number" id="currentSavings" min="0" value="200000">
+                </div>
+                
+                <div class="form-group">
+                    <label for="annualContribution">年储蓄金额 (元)</label>
+                    <input type="number" id="annualContribution" min="0" value="50000">
+                </div>
+                
+                <div class="form-group">
+                    <label for="annualReturn">预期年收益率 (%)</label>
+                    <input type="number" id="annualReturn" min="0" max="30" step="0.1" value="7">
+                </div>
+                
+                <div class="form-group">
+                    <label for="retirementSpending">退休后年支出 (元)</label>
+                    <input type="number" id="retirementSpending" min="0" value="150000">
+                </div>
+                
+                <div class="form-group">
+                    <label for="inflationRate">预期通货膨胀率 (%)</label>
+                    <input type="number" id="inflationRate" min="0" max="10" step="0.1" value="2">
+                </div>
+                
+                <div class="checkbox-group">
+                    <input type="checkbox" id="adjustForInflation" checked>
+                    <label for="adjustForInflation">考虑通货膨胀调整</label>
+                </div>
+                
+                <button id="calculateBtn" class="btn">计算退休规划</button>
+            </section>
+            
+            <section class="results-section">
+                <h2 class="section-title">计算结果</h2>
+                
+                <div class="tabs">
+                    <div class="tab active" data-tab="basic">基础结果</div>
+                    <div class="tab" data-tab="monteCarlo">蒙特卡洛模拟</div>
+                </div>
+                
+                <div class="tab-content active" id="basic-tab">
+                    <div class="results-grid">
+                        <div class="result-card">
+                            <div>退休时储蓄总额</div>
+                            <div class="result-value" id="retirementSavings">--</div>
+                            <div>基于当前储蓄和年收益率</div>
+                        </div>
+                        
+                        <div class="result-card">
+                            <div>退休资金可持续年限</div>
+                            <div class="result-value" id="sustainabilityYears">--</div>
+                            <div>基于退休后支出</div>
+                        </div>
+                        
+                        <div class="result-card">
+                            <div>资金缺口/盈余</div>
+                            <div class="result-value" id="shortfallSurplus">--</div>
+                            <div>与目标退休年限比较</div>
+                        </div>
+                        
+                        <div class="result-card">
+                            <div>退休时年支出</div>
+                            <div class="result-value" id="adjustedSpending">--</div>
+                            <div>考虑通货膨胀</div>
+                        </div>
+                    </div>
+                    
+                    <div class="chart-container">
+                        <canvas id="basicChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="tab-content" id="monteCarlo-tab">
+                    <div class="results-grid">
+                        <div class="result-card">
+                            <div>成功概率</div>
+                            <div class="result-value" id="successProbability">--</div>
+                            <div>基于1000次模拟</div>
+                        </div>
+                        
+                        <div class="result-card">
+                            <div>最差情况</div>
+                            <div class="result-value" id="worstCase">--</div>
+                            <div>10%分位数结果</div>
+                        </div>
+                        
+                        <div class="result-card">
+                            <div>最佳情况</div>
+                            <div class="result-value" id="bestCase">--</div>
+                            <div>90%分位数结果</div>
+                        </div>
+                        
+                        <div class="result-card">
+                            <div>中位数情况</div>
+                            <div class="result-value" id="medianCase">--</div>
+                            <div>50%分位数结果</div>
+                        </div>
+                    </div>
+                    
+                    <div class="chart-container">
+                        <canvas id="monteCarloChart"></canvas>
+                    </div>
+                    
+                    <div class="simulation-controls">
+                        <button id="runSimulation" class="simulation-btn">运行蒙特卡洛模拟</button>
+                        <button id="resetSimulation" class="simulation-btn">重置模拟</button>
+                    </div>
+                </div>
+            </section>
+        </div>
+        
+        <section class="explanation">
+            <h3>如何使用退休规划模拟器</h3>
+            <p>1. <strong>基础计算</strong>：输入您的当前财务状况和退休目标，系统将计算您在退休时的储蓄总额以及这些资金能够支撑的退休年限。</p>
+            <p>2. <strong>通货膨胀调整</strong>：勾选"考虑通货膨胀调整"选项，系统将根据您设定的通货膨胀率调整退休后的支出需求。</p>
+            <p>3. <strong>蒙特卡洛模拟</strong>：点击"运行蒙特卡洛模拟"按钮，系统将基于市场波动进行1000次模拟，展示不同市场条件下的退休规划成功概率。</p>
+            <p>4. <strong>优化建议</strong>：如果结果显示资金不足，您可以尝试增加年储蓄金额、提高投资回报率或延迟退休年龄。</p>
+        </section>
+        
+        <footer>
+            <p>免责声明：本工具提供的结果仅供参考，不构成投资建议。实际投资需根据个人风险承受能力和财务状况谨慎决策。</p>
+            <p>© 2023 退休规划模拟器 - 为您的财务自由保驾护航</p>
+        </footer>
+    </div>
+
+    <script>
+        // DOM元素
+        const calculateBtn = document.getElementById('calculateBtn');
+        const runSimulationBtn = document.getElementById('runSimulation');
+        const resetSimulationBtn = document.getElementById('resetSimulation');
+        const tabs = document.querySelectorAll('.tab');
+        
+        // 图表实例
+        let basicChart = null;
+        let monteCarloChart = null;
+        
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 默认计算一次
+            calculateRetirement();
+            
+            // 标签页切换
+            tabs.forEach(tab => {
+                tab.addEventListener('click', function() {
+                    const tabId = this.getAttribute('data-tab');
+                    
+                    // 更新标签页状态
+                    tabs.forEach(t => t.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    // 更新内容显示
+                    document.querySelectorAll('.tab-content').forEach(content => {
+                        content.classList.remove('active');
+                    });
+                    document.getElementById(`${tabId}-tab`).classList.add('active');
+                });
+            });
+            
+            // 事件监听
+            calculateBtn.addEventListener('click', calculateRetirement);
+            runSimulationBtn.addEventListener('click', runMonteCarloSimulation);
+            resetSimulationBtn.addEventListener('click', resetSimulation);
+        });
+        
+        // 基础退休计算
+        function calculateRetirement() {
+            // 获取输入值
+            const currentAge = parseInt(document.getElementById('currentAge').value);
+            const retirementAge = parseInt(document.getElementById('retirementAge').value);
+            const currentSavings = parseFloat(document.getElementById('currentSavings').value);
+            const annualContribution = parseFloat(document.getElementById('annualContribution').value);
+            const annualReturn = parseFloat(document.getElementById('annualReturn').value) / 100;
+            const retirementSpending = parseFloat(document.getElementById('retirementSpending').value);
+            const inflationRate = parseFloat(document.getElementById('inflationRate').value) / 100;
+            const adjustForInflation = document.getElementById('adjustForInflation').checked;
+            
+            // 计算退休年限
+            const yearsToRetirement = retirementAge - currentAge;
+            
+            // 计算退休时的储蓄总额
+            let retirementSavings = currentSavings;
+            for (let i = 0; i < yearsToRetirement; i++) {
+                retirementSavings = retirementSavings * (1 + annualReturn) + annualContribution;
+            }
+            
+            // 计算退休后资金可持续年限
+            let adjustedAnnualSpending = retirementSpending;
+            let sustainabilityYears = 0;
+            let remainingSavings = retirementSavings;
+            
+            while (remainingSavings > 0 && sustainabilityYears < 100) {
+                // 考虑通货膨胀调整
+                if (adjustForInflation) {
+                    adjustedAnnualSpending = retirementSpending * Math.pow(1 + inflationRate, sustainabilityYears);
+                }
+                
+                // 每年支出并计算投资收益
+                remainingSavings = (remainingSavings - adjustedAnnualSpending) * (1 + annualReturn);
+                sustainabilityYears++;
+            }
+            
+            // 计算资金缺口/盈余
+            const targetRetirementYears = 30; // 假设目标退休年限为30年
+            const shortfallSurplus = sustainabilityYears - targetRetirementYears;
+            
+            // 更新结果显示
+            document.getElementById('retirementSavings').textContent = formatCurrency(retirementSavings);
+            document.getElementById('sustainabilityYears').textContent = `${sustainabilityYears} 年`;
+            document.getElementById('shortfallSurplus').textContent = `${shortfallSurplus >= 0 ? '+' : ''}${shortfallSurplus} 年`;
+            document.getElementById('shortfallSurplus').className = `result-value ${shortfallSurplus >= 0 ? 'success' : 'warning'}`;
+            document.getElementById('adjustedSpending').textContent = formatCurrency(adjustedAnnualSpending);
+            
+            // 更新基础图表
+            updateBasicChart(yearsToRetirement, retirementSavings, sustainabilityYears);
+        }
+        
+        // 更新基础图表
+        function updateBasicChart(yearsToRetirement, retirementSavings, sustainabilityYears) {
+            const ctx = document.getElementById('basicChart').getContext('2d');
+            
+            if (basicChart) {
+                basicChart.destroy();
+            }
+            
+            // 准备数据
+            const labels = [];
+            const savingsData = [];
+            const spendingData = [];
+            
+            // 退休前阶段
+            let currentSavings = parseFloat(document.getElementById('currentSavings').value);
+            const annualContribution = parseFloat(document.getElementById('annualContribution').value);
+            const annualReturn = parseFloat(document.getElementById('annualReturn').value) / 100;
+            const retirementSpending = parseFloat(document.getElementById('retirementSpending').value);
+            
+            for (let i = 0; i <= yearsToRetirement; i++) {
+                labels.push(`年龄 ${parseInt(document.getElementById('currentAge').value) + i}`);
+                savingsData.push(currentSavings);
+                spendingData.push(i < yearsToRetirement ? 0 : retirementSpending);
+                
+                if (i < yearsToRetirement) {
+                    currentSavings = currentSavings * (1 + annualReturn) + annualContribution;
+                }
+            }
+            
+            // 退休后阶段
+            let remainingSavings = retirementSavings;
+            for (let i = 1; i <= Math.min(sustainabilityYears, 30); i++) {
+                const age = parseInt(document.getElementById('currentAge').value) + yearsToRetirement + i;
+                labels.push(`年龄 ${age}`);
+                
+                remainingSavings = (remainingSavings - retirementSpending) * (1 + annualReturn);
+                savingsData.push(remainingSavings);
+                spendingData.push(retirementSpending);
+            }
+            
+            basicChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: '储蓄总额',
+                            data: savingsData,
+                            borderColor: '#3498db',
+                            backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                            fill: true,
+                            tension: 0.2
+                        },
+                        {
+                            label: '年支出',
+                            data: spendingData,
+                            borderColor: '#e74c3c',
+                            backgroundColor: 'rgba(231, 76, 60, 0.1)',
+                            fill: true,
+                            tension: 0.2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: '退休储蓄与支出预测'
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false,
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed.y !== null) {
+                                        label += formatCurrency(context.parsed.y);
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: '年龄'
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: '金额 (元)'
+                            },
+                            ticks: {
+                                callback: function(value) {
+                                    return formatCurrency(value);
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // 运行蒙特卡洛模拟
+        function runMonteCarloSimulation() {
+            // 获取输入值
+            const currentAge = parseInt(document.getElementById('currentAge').value);
+            const retirementAge = parseInt(document.getElementById('retirementAge').value);
+            const currentSavings = parseFloat(document.getElementById('currentSavings').value);
+            const annualContribution = parseFloat(document.getElementById('annualContribution').value);
+            const expectedReturn = parseFloat(document.getElementById('annualReturn').value) / 100;
+            const retirementSpending = parseFloat(document.getElementById('retirementSpending').value);
+            
+            // 设置蒙特卡洛参数
+            const simulations = 1000;
+            const yearsToRetirement = retirementAge - currentAge;
+            const targetRetirementYears = 30;
+            
+            // 运行模拟
+            const results = [];
+            
+            for (let i = 0; i < simulations; i++) {
+                // 模拟退休前阶段
+                let savings = currentSavings;
+                for (let year = 0; year < yearsToRetirement; year++) {
+                    // 随机年收益率（基于预期收益率和波动率）
+                    const volatility = 0.15; // 15% 波动率
+                    const randomReturn = expectedReturn + (Math.random() - 0.5) * volatility;
+                    savings = savings * (1 + randomReturn) + annualContribution;
+                }
+                
+                // 模拟退休后阶段
+                let retirementYears = 0;
+                let remainingSavings = savings;
+                
+                while (remainingSavings > 0 && retirementYears < 50) {
+                    // 随机年收益率
+                    const volatility = 0.12; // 12% 波动率
+                    const randomReturn = expectedReturn + (Math.random() - 0.5) * volatility;
+                    remainingSavings = (remainingSavings - retirementSpending) * (1 + randomReturn);
+                    retirementYears++;
+                }
+                
+                results.push(retirementYears);
+            }
+            
+            // 分析结果
+            results.sort((a, b) => a - b);
+            
+            const successCount = results.filter(years => years >= targetRetirementYears).length;
+            const successProbability = (successCount / simulations) * 100;
+            const worstCase = results[Math.floor(simulations * 0.1)]; // 10%分位数
+            const medianCase = results[Math.floor(simulations * 0.5)]; // 50%分位数
+            const bestCase = results[Math.floor(simulations * 0.9)]; // 90%分位数
+            
+            // 更新结果显示
+            document.getElementById('successProbability').textContent = `${successProbability.toFixed(1)}%`;
+            document.getElementById('successProbability').className = `result-value ${successProbability >= 70 ? 'success' : successProbability >= 50 ? '' : 'warning'}`;
+            document.getElementById('worstCase').textContent = `${worstCase} 年`;
+            document.getElementById('medianCase').textContent = `${medianCase} 年`;
+            document.getElementById('bestCase').textContent = `${bestCase} 年`;
+            
+            // 更新蒙特卡洛图表
+            updateMonteCarloChart(results);
+        }
+        
+        // 更新蒙特卡洛图表
+        function updateMonteCarloChart(results) {
+            const ctx = document.getElementById('monteCarloChart').getContext('2d');
+            
+            if (monteCarloChart) {
+                monteCarloChart.destroy();
+            }
+            
+            // 准备数据
+            const bins = {};
+            const maxYears = Math.max(...results);
+            
+            for (let i = 0; i <= maxYears; i += 5) {
+                bins[i] = 0;
+            }
+            
+            results.forEach(years => {
+                const bin = Math.floor(years / 5) * 5;
+                bins[bin] = (bins[bin] || 0) + 1;
+            });
+            
+            const labels = Object.keys(bins).map(key => `${key}-${parseInt(key)+4}年`);
+            const data = Object.values(bins);
+            
+            monteCarloChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: '模拟次数',
+                        data: data,
+                        backgroundColor: 'rgba(52, 152, 219, 0.7)',
+                        borderColor: 'rgba(52, 152, 219, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: '蒙特卡洛模拟结果分布'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `退休年限: ${context.label}, 出现次数: ${context.parsed.y}`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: '退休资金可持续年限'
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: '模拟次数'
+                            },
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+        
+        // 重置模拟
+        function resetSimulation() {
+            document.getElementById('successProbability').textContent = '--';
+            document.getElementById('worstCase').textContent = '--';
+            document.getElementById('medianCase').textContent = '--';
+            document.getElementById('bestCase').textContent = '--';
+            
+            if (monteCarloChart) {
+                monteCarloChart.destroy();
+                monteCarloChart = null;
+            }
+            
+            const ctx = document.getElementById('monteCarloChart').getContext('2d');
+            ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+        }
+        
+        // 格式化货币显示
+        function formatCurrency(value) {
+            if (value >= 1000000) {
+                return (value / 1000000).toFixed(2) + ' 百万';
+            } else if (value >= 10000) {
+                return (value / 10000).toFixed(1) + ' 万';
+            } else {
+                return value.toFixed(0);
+            }
+        }
+    </script>
+</body>
+</html>
